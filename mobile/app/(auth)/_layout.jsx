@@ -1,0 +1,1 @@
+import React from 'react';import {Stack,Redirect} from 'expo-router';import {useAuth} from '../../src/auth';export default function Layout(){const {user,loading}=useAuth();if(loading)return null;return user?<Redirect href="/(tabs)/home"/>:<Stack screenOptions={{headerShown:false}}/>}

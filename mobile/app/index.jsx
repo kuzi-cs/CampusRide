@@ -1,0 +1,1 @@
+import React from 'react';import {Redirect} from 'expo-router';import {ActivityIndicator} from 'react-native';import {useAuth} from '../src/auth';export default function Index(){const {user,loading}=useAuth();return loading?<ActivityIndicator style={{flex:1}}/>:<Redirect href={user?'/(tabs)/home':'/(auth)/login'}/>}
