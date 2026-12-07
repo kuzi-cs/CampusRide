@@ -36,7 +36,26 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "100kb" }));
 
+app.use(async (req, res, next) => {   // <-- this block
+    try {
+        await initDB();
+        next();
+    } catch (error) {
+        console.error("Database init failed:", error.message);
+        res.status(503).json({ error: "Service unavailable" });
+    }
+});
+
 const PORT = Number(process.env.PORT || 3000);
+
+// ...then your routes (health, auth, users, and so on)
+app.get("/", (req, res) => {
+    res.json({
+        service: "CampusRide API",
+        status: "running",
+        health: "/api/health"
+    });
+});
 
 // Health check API
 app.get("/api/health", (req, res) => {
@@ -111,46 +130,51 @@ app.use((err, req, res, next) => {
 });
 
 // Connect database and start server
-const startServer = async () => {
-    try {
-        // Validate JWT configuration
-        if (
-            !process.env.JWT_SECRET ||
-            process.env.JWT_SECRET.length < 64 ||
-            process.env.JWT_SECRET === "YOUR_GENERATED_SECRET_HERE"
-        ) {
-            throw new Error(
-                "A strong JWT_SECRET must be configured"
-            );
-        }
+let dbReady = null;
 
-        // Connect to MongoDB
-        await connectDB();
+const initDB = () => {
+    if (!dbReady || ![1, 2].includes(mongoose.connection.readyState)) {
+        dbReady = (async () => {
+            if (
+                !process.env.JWT_SECRET ||
+                process.env.JWT_SECRET.length < 64 ||
+                process.env.JWT_SECRET === "YOUR_GENERATED_SECRET_HERE"
+            ) {
+                throw new Error("A strong JWT_SECRET must be configured");
+            }
 
-        await Promise.all([
-            User.init(),
-            Vehicle.init(),
-            RideOffer.init(),
-            RideRequest.init(),
-            CarpoolRide.init(),
-            Booking.init()
-        ]);
-        
-        // Start Express server
-        app.listen(PORT, "0.0.0.0", () => {
-            console.log(
-                `CampusRide listening on port ${PORT}`
-            );
+            await connectDB();
+
+            await Promise.all([
+                User.init(),
+                Vehicle.init(),
+                RideOffer.init(),
+                RideRequest.init(),
+                CarpoolRide.init(),
+                Booking.init()
+            ]);
+        })().catch((error) => {
+            dbReady = null; // allow retry on next request
+            throw error;
         });
-
-    } catch (error) {
-        console.error(
-            "Server startup failed:",
-            error.message
-        );
-
-        process.exit(1);
     }
+
+    return dbReady;
 };
 
-startServer();
+export default app;
+
+// Local development only
+if (!process.env.VERCEL) {
+    initDB()
+        .then(() => {
+            app.listen(PORT, "0.0.0.0", () => {
+                console.log(`CampusRide listening on port ${PORT}`);
+            });
+        })
+        .catch((error) => {
+            console.error("Server startup failed:", error.message);
+            process.exit(1);
+        });
+}
+
