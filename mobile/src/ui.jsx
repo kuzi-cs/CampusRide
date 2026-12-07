@@ -1,8 +1,16 @@
 import React,{useState,useCallback} from 'react';
-import {View,Text,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert,RefreshControl} from 'react-native';
+import {View,Text,TextInput,Pressable,ScrollView,StyleSheet,ActivityIndicator,Alert as RNAlert,Platform,RefreshControl} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useFocusEffect} from 'expo-router';
 import {message} from './api';
+const Alert = Platform.OS === 'web' ? {
+  alert: (title, msg, buttons) => {
+    const text = [title, msg].filter(Boolean).join('\n\n');
+    if (!buttons || buttons.length < 2) { window.alert(text); return; }
+    const action = buttons.find(b => b.style !== 'cancel');
+    if (window.confirm(text) && action && action.onPress) action.onPress();
+  }
+} : RNAlert;
 export const C={blue:'#2563eb',dark:'#0f172a',muted:'#64748b',bg:'#f8fafc',border:'#e2e8f0',green:'#15803d',red:'#b91c1c'};
 export const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 export const directionLabel=d=>d==='morning'?'To campus':'From campus';
