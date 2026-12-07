@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.local
+
+# Expo generated files
+.expo/
+dist/
+
+# Logs
+*.log
+
+# Experimental results
+results/
+
+# Operating system files
+.DS_Store
+Thumbs.db
