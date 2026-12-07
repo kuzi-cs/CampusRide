@@ -1,5 +1,5 @@
 import React,{createContext,useContext,useEffect,useState} from 'react';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './storage';
 import {api,key} from './api';
 const Context=createContext(null);
 export function AuthProvider({children}){const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
