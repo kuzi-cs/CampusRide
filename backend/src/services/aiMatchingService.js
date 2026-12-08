@@ -25,6 +25,10 @@ import {
     isValidDay
 } from "../utils/timeUtils.js";
 
+import {
+    getIlmuMatchingInsights
+} from "./ilmuService.js";
+
 const MAX_RECORDS = 200;
 
 // Retrieve and prepare matching data
@@ -397,12 +401,20 @@ export const generateMatches = async (
     };
 
     if (algorithm === "greedy") {
+        const greedy = greedyAlgorithm(drivers, passengers);
+        const result = formatResult(greedy, userId);
+        const aiInsights = await getIlmuMatchingInsights({
+            result: greedy,
+            day,
+            direction
+        });
+
         return {
             ...metadata,
-            result: formatResult(
-                greedyAlgorithm(drivers, passengers),
-                userId
-            )
+            result: {
+                ...result,
+                aiInsights
+            }
         };
     }
 
@@ -420,9 +432,19 @@ export const generateMatches = async (
     }
 
     if (algorithm === "genetic") {
+        const result = formatResult(genetic, userId);
+        const aiInsights = await getIlmuMatchingInsights({
+            result: genetic,
+            day,
+            direction
+        });
+
         return {
             ...metadata,
-            result: formatResult(genetic, userId)
+            result: {
+                ...result,
+                aiInsights
+            }
         };
     }
 
@@ -430,11 +452,20 @@ export const generateMatches = async (
         drivers,
         passengers
     );
+    const geneticResult = formatResult(genetic, userId);
+    const aiInsights = await getIlmuMatchingInsights({
+        result: genetic,
+        day,
+        direction
+    });
 
     return {
         ...metadata,
         greedy: formatResult(greedy, userId),
-        genetic: formatResult(genetic, userId),
+        genetic: {
+            ...geneticResult,
+            aiInsights
+        },
 
         improvement: {
             additionalMatches:
